@@ -168,8 +168,12 @@ class YouTubePlayablesBridge {
       }
     }
 
+    // Per official YT Playables rules (and playables.in Rejection Reason #6):
+    // Inside YouTube Playables (inPlayablesEnv === true), rely strictly on ytgame.system.onPause/onResume.
+    // Outside YouTube (standalone mobile/GitHub Pages web testing), handle visibility/bfcache/focus cleanly.
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
+        if (this.inPlayablesEnv) return;
         if (document.hidden) {
           this._triggerPause('visibility');
         } else {
@@ -180,11 +184,13 @@ class YouTubePlayablesBridge {
 
     if (typeof window !== 'undefined') {
       window.addEventListener('pageshow', () => {
+        if (this.inPlayablesEnv) return;
         if (typeof document === 'undefined' || !document.hidden) {
           this._triggerResume('visibility');
         }
       });
       window.addEventListener('focus', () => {
+        if (this.inPlayablesEnv) return;
         if (typeof document === 'undefined' || !document.hidden) {
           this._triggerResume('visibility');
         }

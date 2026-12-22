@@ -825,8 +825,7 @@ function animationLoop(now) {
 
   if (isSystemPaused) {
     lastFrameTime = now;
-    // Keep frozen frame painted so GPU canvas buffer eviction never displays a blank screen!
-    renderer.render(sim, uiState);
+    // Halt per-frame rendering & physics completely while paused (YT Playables Rejection Reason #6 compliance)
     return;
   }
 
@@ -851,6 +850,8 @@ async function bootGame() {
       isSystemPaused = false;
       lastFrameTime = performance.now();
       soundFX.setPaused(false);
+      resizeCanvas();
+      if (sim) renderer.render(sim, uiState);
     },
     onAudioChange: (enabled) => {
       soundFX.setYtAudioEnabled(enabled);
