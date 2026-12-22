@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-22T09:39:23.892Z",
+  "timestamp": "2026-12-22T10:48:16.431Z",
   "game": "Trigger Blast: Ricochet & Bazooka",
   "allPassed": true,
   "consoleErrorCount": 0,
@@ -28,9 +28,9 @@
       "stage1Headline": "ONE-SHOT GENIUS!",
       "effectiveAudioAfterUnlock": true,
       "webAudioCtxState": "running",
-      "measuredPcmWaveformPeak": 0.5491,
-      "measuredPcmWaveformRms": 0.2579,
-      "soundsPlayedCount": 8,
+      "measuredPcmWaveformPeak": 0.8383,
+      "measuredPcmWaveformRms": 0.3417,
+      "soundsPlayedCount": 16,
       "coinsAfterTwoWins": 250
     },
     "layer3_responsiveViewports": {

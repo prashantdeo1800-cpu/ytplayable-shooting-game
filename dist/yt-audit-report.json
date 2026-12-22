@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-22T10:16:22.403Z",
+  "timestamp": "2026-12-22T10:48:33.483Z",
   "passed": 15,
   "total": 15,
   "allPassed": true,
   "zipPath": "dist/trigger-blast-yt-playable.zip",
-  "zipSizeKiB": 52.6,
-  "uncompressedKiB": 218.49,
+  "zipSizeKiB": 56.04,
+  "uncompressedKiB": 233.91,
   "zipEntries": [
     "index.html",
     "styles.css",
@@ -100,7 +100,7 @@
       "id": "YT-14",
       "title": "Total playable ZIP bundle is ultra-lightweight (< 15 MiB YT recommendation)",
       "passed": true,
-      "detail": "ZIP size: 52.6 KiB (Uncompressed: 218.5 KiB)"
+      "detail": "ZIP size: 56.0 KiB (Uncompressed: 233.9 KiB)"
     },
     {
       "id": "YT-15",
