@@ -1,0 +1,14 @@
+# Secrets & Local Mission Control State (NEVER COMMIT)
+.telegram.env
+.telegram.env*
+*.env
+.agents/
+connect-telegram.bat
+scripts/tg-*
+scripts/telegram-*
+AGENTS.md
+
+# Local Archives, Node & Build Staging
+node_modules/
+archive/
+dist/playable-stage/

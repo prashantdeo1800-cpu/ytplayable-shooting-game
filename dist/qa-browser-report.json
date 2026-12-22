@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-12-22T09:39:23.892Z",
+  "game": "Trigger Blast: Ricochet & Bazooka",
+  "allPassed": true,
+  "consoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "networkErrorCount": 0,
+  "screenshots": [
+    "trigger-mobile-9x16.png",
+    "trigger-desktop-16x9.png",
+    "trigger-victory-blast.png"
+  ],
+  "results": {
+    "layer1_bootAndSdkOrder": {
+      "passed": true,
+      "ytLifecycle": [
+        "isAudioEnabled:true",
+        "onAudioEnabledChange:false",
+        "firstFrameReady",
+        "loadDataComplete",
+        "gameReady"
+      ],
+      "initialStage": 1,
+      "initialCoins": 100
+    },
+    "layer2_pointerAndBazookaGameplay": {
+      "passed": true,
+      "stage1Headline": "ONE-SHOT GENIUS!",
+      "effectiveAudioAfterUnlock": true,
+      "webAudioCtxState": "running",
+      "measuredPcmWaveformPeak": 0.5491,
+      "measuredPcmWaveformRms": 0.2579,
+      "soundsPlayedCount": 8,
+      "coinsAfterTwoWins": 250
+    },
+    "layer3_responsiveViewports": {
+      "passed": true,
+      "viewports": [
+        {
+          "viewport": "320x568",
+          "stageId": 42,
+          "banditsAlive": 3,
+          "spacerWidth": 72,
+          "overlapPx": 0,
+          "horizontalOverflowPx": 0,
+          "safeZoneCollisions": 0
+        },
+        {
+          "viewport": "390x844",
+          "stageId": 42,
+          "banditsAlive": 3,
+          "spacerWidth": 76,
+          "overlapPx": 0,
+          "horizontalOverflowPx": 0,
+          "safeZoneCollisions": 0
+        },
+        {
+          "viewport": "600x600",
+          "stageId": 42,
+          "banditsAlive": 3,
+          "spacerWidth": 104,
+          "overlapPx": 0,
+          "horizontalOverflowPx": 0,
+          "safeZoneCollisions": 0
+        },
+        {
+          "viewport": "1280x720",
+          "stageId": 42,
+          "banditsAlive": 3,
+          "spacerWidth": 104,
+          "overlapPx": 0,
+          "horizontalOverflowPx": 0,
+          "safeZoneCollisions": 0
+        }
+      ]
+    },
+    "layer4_modalsAndKeyboard": {
+      "passed": true,
+      "stagesOpen": true,
+      "tabCount": 4,
+      "armoryOpen": true,
+      "skinCards": 4,
+      "settingsOpen": true,
+      "closedByEsc": true,
+      "escPrevented": false,
+      "aimMoved": true,
+      "shotsAfterSpace": 1,
+      "shotsAfterRetry": 0,
+      "isDaily": true
+    },
+    "layer5_ytLifecycleHooks": {
+      "passed": true,
+      "pausedOk": true,
+      "resumedOk": true,
+      "mutedByYtOk": true
+    }
+  }
+}

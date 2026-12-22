@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Trigger Blast: Ricochet &amp; Bazooka</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF6B35'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23FFD426' stroke='%230F172A' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23EF4444'/%3E%3C/svg%3E" />
+  <!-- MANDATORY YOUTUBE PLAYABLES SDK v1 — MUST BE FIRST SCRIPT IN HEAD -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-root">
+    <canvas id="game-canvas" aria-label="Trigger Blast Tactical Shooting Arena"></canvas>
+
+    <!-- Top Responsive HUD with Mandatory Top-Left YouTube Chrome Safe Area -->
+    <header class="top-hud" id="top-hud">
+      <div class="yt-safe-zone-spacer" aria-hidden="true"></div>
+
+      <div class="hud-center-card">
+        <div class="stage-header-row">
+          <span class="stage-badge" id="hud-stage-label">STAGE 1</span>
+          <span class="weapon-badge" id="hud-weapon-label">MAGNUM</span>
+          <span class="coin-badge" id="hud-coins">100</span>
+        </div>
+        <div class="ammo-bar-row" id="hud-ammo-row" aria-label="Remaining Ammo"></div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="hud-btn btn-yellow" id="btn-hint" title="1-Shot Trajectory Hint (H)" aria-label="Show 1-Shot Hint"></button>
+        <button type="button" class="hud-btn btn-blue" id="btn-retry" title="Instant Retry (R)" aria-label="Retry Stage"></button>
+        <button type="button" class="hud-btn btn-purple" id="btn-stages" title="50 Stages &amp; Worlds" aria-label="Open Stages"></button>
+        <button type="button" class="hud-btn btn-orange" id="btn-armory" title="Agent Skins Armory" aria-label="Open Agent Armory"></button>
+        <button type="button" class="hud-btn btn-slate" id="btn-settings" title="Options" aria-label="Open Options"></button>
+      </div>
+    </header>
+
+    <!-- Bottom Objective, Sound Quick-Toggle & Daily Challenge Bar -->
+    <footer class="bottom-hud" id="bottom-hud">
+      <button type="button" class="sound-pill-btn" id="btn-sound-quick" title="Toggle Sound" aria-label="Toggle Sound"></button>
+      <div class="objective-pill" id="hud-subtitle">Drag anywhere to aim laser, release to fire!</div>
+      <button type="button" class="daily-pill-btn" id="btn-daily" aria-label="Play Daily Target Range">DAILY</button>
+    </footer>
+
+    <!-- VICTORY MODAL (PLAY-STORE 3D VECTOR STAR ARCH & SUNBURST CARD) -->
+    <div class="modal-backdrop hidden" id="modal-victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="modal-card modal-victory-card">
+        <div class="victory-sunburst" aria-hidden="true"></div>
+        <div class="modal-ribbon" id="victory-title">STAGE CLEAR!</div>
+        <div class="stars-showcase" id="victory-stars"></div>
+        <div class="reward-stat-pill" id="victory-summary"></div>
+        <div class="modal-btn-stack">
+          <button type="button" class="action-btn btn-green-lg" id="btn-next-stage">NEXT STAGE</button>
+          <div class="modal-btn-row">
+            <button type="button" class="action-btn btn-blue-md" id="btn-victory-replay">REPLAY</button>
+            <button type="button" class="action-btn btn-purple-md" id="btn-victory-stages">STAGES</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAIL / RETRY MODAL -->
+    <div class="modal-backdrop hidden" id="modal-fail" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+      <div class="modal-card modal-fail-card">
+        <div class="modal-ribbon ribbon-red" id="fail-title">OUT OF AMMO!</div>
+        <p class="modal-stat-line" id="fail-reason">Look for TNT barrels, chains, or wall bounces!</p>
+        <div class="modal-btn-stack">
+          <button type="button" class="action-btn btn-green-lg" id="btn-fail-retry">TRY AGAIN</button>
+          <button type="button" class="action-btn btn-yellow-md" id="btn-fail-hint">RETRY WITH 1-SHOT HINT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 50 STAGES & WORLDS MODAL -->
+    <div class="modal-backdrop hidden" id="modal-stages" role="dialog" aria-modal="true" aria-labelledby="stages-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-top-bar">
+          <h2 id="stages-title">MISSION SELECT <span class="star-total-tag" id="stages-star-total">0 / 150</span></h2>
+          <button type="button" class="close-x-btn" data-close-modal="modal-stages" aria-label="Close Stages">✕</button>
+        </div>
+        <div class="world-tabs" id="world-tabs"></div>
+        <div class="stages-grid" id="stages-grid"></div>
+        <button type="button" class="action-btn btn-orange-md full-w-btn" id="btn-modal-daily">PLAY TODAY'S TARGET RANGE</button>
+      </div>
+    </div>
+
+    <!-- AGENT SKINS ARMORY MODAL -->
+    <div class="modal-backdrop hidden" id="modal-armory" role="dialog" aria-modal="true" aria-labelledby="armory-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-top-bar">
+          <h2 id="armory-title">AGENT ARMORY <span class="coin-total-tag" id="armory-coins">100</span></h2>
+          <button type="button" class="close-x-btn" data-close-modal="modal-armory" aria-label="Close Armory">✕</button>
+        </div>
+        <div class="armory-grid" id="armory-grid"></div>
+      </div>
+    </div>
+
+    <!-- OPTIONS / SETTINGS MODAL -->
+    <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-top-bar">
+          <h2 id="settings-title">OPTIONS</h2>
+          <button type="button" class="close-x-btn" data-close-modal="modal-settings" aria-label="Close Options">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row" for="toggle-sound">
+            <span>Sound &amp; Music</span>
+            <input type="checkbox" id="toggle-sound" checked />
+          </label>
+          <label class="setting-row" for="toggle-bgm">
+            <span>Spy Groove BGM</span>
+            <input type="checkbox" id="toggle-bgm" checked />
+          </label>
+          <label class="setting-row" for="toggle-haptics">
+            <span>Haptic Vibration</span>
+            <input type="checkbox" id="toggle-haptics" />
+          </label>
+        </div>
+        <div class="controls-guide">
+          <strong>Controls:</strong> Drag &amp; release (Touch/Mouse) to aim &amp; shoot • Keyboard: <code>Arrows</code> aim, <code>Space</code> fire, <code>H</code> hint, <code>R</code> retry.
+        </div>
+        <button type="button" class="action-btn btn-green-lg" data-close-modal="modal-settings">RESUME MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

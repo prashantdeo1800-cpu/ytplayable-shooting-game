@@ -1,0 +1,251 @@
+{
+  "timestamp": "2026-12-22T10:07:13.951Z",
+  "verifier": "visual-audio-prover",
+  "game": "Trigger Blast: Ricochet & Bazooka",
+  "strictAutoplayEnforced": true,
+  "allPassed": true,
+  "consoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "networkErrorCount": 0,
+  "audioUnlock": {
+    "preUnlockState": {
+      "hasCtx": false,
+      "ctxState": "uninitialized"
+    },
+    "postUnlockState": {
+      "ctxState": "running",
+      "lastError": null,
+      "masterGain": 0.86,
+      "bgmActive": true
+    }
+  },
+  "pcmCueProofs": [
+    {
+      "cue": "1. playUiTap",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0,
+      "peak": 0.3022,
+      "rms": 0.1003,
+      "nonZeroFrames": 11,
+      "nodesTriggered": 2,
+      "passed": true
+    },
+    {
+      "cue": "2. playAimTick",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0,
+      "peak": 0.315,
+      "rms": 0.1062,
+      "nonZeroFrames": 5,
+      "nodesTriggered": 2,
+      "passed": true
+    },
+    {
+      "cue": "3. playSniperShot",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0,
+      "peak": 0.9086,
+      "rms": 0.3654,
+      "nonZeroFrames": 31,
+      "nodesTriggered": 7,
+      "passed": true
+    },
+    {
+      "cue": "4. playRocketLaunch",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00065,
+      "peak": 0.8347,
+      "rms": 0.4032,
+      "nonZeroFrames": 39,
+      "nodesTriggered": 4,
+      "passed": true
+    },
+    {
+      "cue": "5. playRicochet(2)",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00264,
+      "peak": 0.798,
+      "rms": 0.2637,
+      "nonZeroFrames": 26,
+      "nodesTriggered": 4,
+      "passed": true
+    },
+    {
+      "cue": "6. playExplosion",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00045,
+      "peak": 0.9209,
+      "rms": 0.4148,
+      "nonZeroFrames": 44,
+      "nodesTriggered": 8,
+      "passed": true
+    },
+    {
+      "cue": "7. playBanditKO(2)",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00237,
+      "peak": 0.5941,
+      "rms": 0.2894,
+      "nonZeroFrames": 27,
+      "nodesTriggered": 3,
+      "passed": true
+    },
+    {
+      "cue": "8a. playStarDing(1)",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00059,
+      "peak": 0.6693,
+      "rms": 0.3979,
+      "nonZeroFrames": 40,
+      "nodesTriggered": 4,
+      "passed": true
+    },
+    {
+      "cue": "8b. playStarDing(3)",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00227,
+      "peak": 0.6742,
+      "rms": 0.387,
+      "nonZeroFrames": 39,
+      "nodesTriggered": 5,
+      "passed": true
+    },
+    {
+      "cue": "9. playCoinClink",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00231,
+      "peak": 0.5789,
+      "rms": 0.3062,
+      "nonZeroFrames": 39,
+      "nodesTriggered": 4,
+      "passed": true
+    },
+    {
+      "cue": "10. Spy Groove BGM (setBgmEnabled(true))",
+      "ctxState": "running",
+      "lastError": null,
+      "baselinePeak": 0.00201,
+      "peak": 0.1166,
+      "rms": 0.0754,
+      "nonZeroFrames": 23,
+      "nodesTriggered": 0,
+      "passed": true
+    }
+  ],
+  "muteAndPauseProof": {
+    "ytHostMute": {
+      "ctxState": "suspended",
+      "masterGain": 0,
+      "peak": 0,
+      "rms": 0,
+      "bgmActive": false
+    },
+    "afterYtRestoreCtxState": "running",
+    "systemPause": {
+      "ctxState": "suspended",
+      "masterGain": 0,
+      "peak": 0,
+      "rms": 0,
+      "bgmActive": false,
+      "isSystemPaused": false
+    },
+    "afterResumeCtxState": "running"
+  },
+  "domUnicodeAudit": {
+    "forbiddenChecked": [
+      "☆",
+      "★",
+      "⭐",
+      "🔄",
+      "🗺",
+      "🪙",
+      "🕶",
+      "⚙",
+      "🔊",
+      "🔇",
+      "📅",
+      "💡",
+      "🎯",
+      "🔒"
+    ],
+    "forbiddenFound": [],
+    "totalInlineSvgsInDom": 41,
+    "passed": true
+  },
+  "victoryModalAudits": {
+    "oneStar": {
+      "title": "STAGE CLEAR!",
+      "summaryText": "Cleared in 3 Shots +25",
+      "earnedSvgCount": 1,
+      "emptySvgCount": 2,
+      "totalModalSvgs": 7
+    },
+    "threeStar": {
+      "title": "ONE-SHOT GENIUS!",
+      "summaryText": "Cleared in 1 Shot +75",
+      "earnedSvgCount": 3,
+      "emptySvgCount": 0
+    }
+  },
+  "returnNavProof": {
+    "victoryRestored": true,
+    "backClosedStages": true,
+    "stayedOnGameUrl": true,
+    "canvasColorsAfterBack": 382,
+    "resumedCleanly": true,
+    "canvasColorsAfterTabReturn": 380,
+    "passed": true
+  },
+  "viewportMetrics": [
+    {
+      "viewport": "320x568",
+      "stageId": 42,
+      "spacerWidth": 72,
+      "overlapPx": 0,
+      "horizontalOverflowPx": 0,
+      "safeZoneCollisions": 0
+    },
+    {
+      "viewport": "390x844",
+      "stageId": 42,
+      "spacerWidth": 76,
+      "overlapPx": 0,
+      "horizontalOverflowPx": 0,
+      "safeZoneCollisions": 0
+    },
+    {
+      "viewport": "600x600",
+      "stageId": 42,
+      "spacerWidth": 104,
+      "overlapPx": 0,
+      "horizontalOverflowPx": 0,
+      "safeZoneCollisions": 0
+    },
+    {
+      "viewport": "1280x720",
+      "stageId": 42,
+      "spacerWidth": 104,
+      "overlapPx": 0,
+      "horizontalOverflowPx": 0,
+      "safeZoneCollisions": 0
+    }
+  ],
+  "screenshots": [
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-1star-victory.png",
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-3star-victory.png",
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-stages-modal.png",
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-armory-modal.png",
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-mobile-9x16.png",
+    "C:\\Users\\Deo\\.gemini\\antigravity\\brain\\bdadedf9-9896-486b-aa0d-68531dfcb916\\proof-desktop-16x9.png"
+  ]
+}
