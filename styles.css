@@ -6,8 +6,14 @@
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+button,
+.setting-row {
+  touch-action: manipulation;
 }
 
 html, body {
@@ -16,6 +22,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #1E293B;
   font-family: 'Segoe UI', Roboto, Helvetica, Arial, system-ui, sans-serif;
   touch-action: none;
@@ -100,10 +107,11 @@ html, body {
 .stage-header-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
   min-width: 0;
   max-width: 100%;
-  white-space: nowrap;
 }
 
 .stage-badge {
@@ -111,6 +119,8 @@ html, body {
   font-size: 13px;
   color: #FFFFFF;
   letter-spacing: 0.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .weapon-badge {
@@ -121,6 +131,8 @@ html, body {
   padding: 2px 8px;
   border-radius: 999px;
   letter-spacing: 0.4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .coin-badge {
@@ -130,6 +142,8 @@ html, body {
   font-weight: 900;
   font-size: 12.5px;
   color: #FDE047;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ammo-bar-row {
@@ -763,7 +777,7 @@ html, body {
    ========================================================================== */
 @media (max-width: 520px) {
   .yt-safe-zone-spacer {
-    width: 76px;
+    width: 72px;
     height: 42px;
   }
   .top-hud {
@@ -772,24 +786,27 @@ html, body {
     padding-right: max(6px, env(safe-area-inset-right, 6px));
   }
   .hud-center-card {
-    padding: 4px 8px;
+    padding: 3px 7px;
     border-radius: 12px;
+    gap: 3px;
+    flex: 0 1 auto;
   }
   .stage-header-row {
-    gap: 5px;
+    gap: 2px 5px;
   }
   .stage-badge {
-    font-size: 10.5px;
+    font-size: 10px;
   }
   .weapon-badge {
     display: none;
   }
   .coin-badge {
-    font-size: 10.5px;
+    font-size: 10px;
+    gap: 3px;
   }
   .coin-badge .coin-svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
   .ammo-pip {
     width: 9px;
@@ -799,13 +816,13 @@ html, body {
     gap: 3px;
   }
   .hud-btn {
-    width: 31px;
-    height: 31px;
+    width: 29px;
+    height: 29px;
     border-radius: 9px;
   }
   .hud-btn .ui-svg-icon {
-    width: 16px;
-    height: 16px;
+    width: 15.5px;
+    height: 15.5px;
   }
   .objective-pill {
     font-size: 11.5px;
@@ -819,13 +836,17 @@ html, body {
 
 @media (max-width: 359px) {
   .yt-safe-zone-spacer {
-    width: 72px;
+    width: 66px;
   }
-  .coin-badge {
-    display: none;
+  .hud-center-card {
+    padding: 3px 6px;
   }
   .hud-btn {
-    width: 29px;
-    height: 29px;
+    width: 27px;
+    height: 27px;
+  }
+  .hud-btn .ui-svg-icon {
+    width: 14.5px;
+    height: 14.5px;
   }
 }
