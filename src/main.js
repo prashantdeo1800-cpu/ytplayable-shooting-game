@@ -2,7 +2,7 @@
 // TRIGGER BLAST — MAIN GAME CONTROLLER, PLAY-STORE VECTOR UI & YT SDK LIFECYCLE
 // ============================================================================
 
-import { FLOOR_Y, STAGE_H, HERO_SKINS, TriggerSimulation } from './physics.js';
+import { FLOOR_Y, HERO_SKINS, TriggerSimulation } from './physics.js';
 import { WORLDS, CAMPAIGN_LEVELS, getCampaignLevel, generateDailyStage } from './levels.js';
 import { ytBridge, createDefaultSave, computeTotalStars } from './yt-sdk.js';
 import { soundFX } from './audio-fx.js';
@@ -70,28 +70,18 @@ let ignoringProgrammaticPopState = false;
 const uiState = {
   isAiming: false,
   aimCancelled: false,
-  aimMode: 'direct', // 'direct' | 'pad'
-  isTouchAiming: false,
   showHint: false,
   alwaysShowSight: true,
   skinId: 'agent_blue',
-  aimPointerStage: null,
 };
 
 let activePointerId = null;
 let activePointerType = 'mouse';
-let pointerDownClient = null;
-let lastTouchMoveClient = null;
-let padLastClient = null;
-let maxPointerDragPx = 0;
+let lastTouchClient = null;
+let touchDownClient = null;
+let maxTouchDragPx = 0;
 let targetAimAngle = -0.32;
 let aimSamples = []; // Ring buffer of recent { t, angle } for thumb peel-off stabilization
-
-function getViewportSize() {
-  const w = canvas.clientWidth || window.innerWidth;
-  const h = canvas.clientHeight || window.innerHeight;
-  return { w, h };
-}
 
 function getTodayDateStr() {
   const d = new Date();
@@ -102,7 +92,8 @@ function getTodayDateStr() {
 }
 
 function resizeCanvas() {
-  const { w, h } = getViewportSize();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   if (!Number.isFinite(w) || !Number.isFinite(h) || w < 40 || h < 40) return;
   const topEl = document.getElementById('top-hud');
   const botEl = document.getElementById('bottom-hud');
@@ -253,13 +244,12 @@ function loadLevelDefinition(levelDef, enableHint = false) {
 
   uiState.isAiming = false;
   uiState.aimCancelled = false;
-  uiState.aimMode = 'direct';
-  uiState.isTouchAiming = false;
-  uiState.aimPointerStage = null;
   activePointerId = null;
-  padLastClient = null;
-  aimSamples = [];
+  lastTouchClient = null;
+  touchDownClient = null;
+  maxTouchDragPx = 0;
   targetAimAngle = sim.hero.aimAngle;
+  aimSamples = [];
   uiState.showHint = Boolean(enableHint);
   uiState.skinId = saveData.selectedSkin || 'agent_blue';
 
@@ -287,15 +277,20 @@ function toggleHint() {
   uiState.showHint = !uiState.showHint;
   if (uiState.showHint && Number.isFinite(currentLevelDef.hintAngle)) {
     sim.hero.aimAngle = currentLevelDef.hintAngle;
+    targetAimAngle = currentLevelDef.hintAngle;
   }
   syncHud();
 }
 
+function normalizeAngle(a) {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r <= -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
 function normalizeAngleDiff(a, b) {
-  let d = a - b;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return d;
+  return normalizeAngle(a - b);
 }
 
 function updateHeroFacingWithHysteresis(angle) {
@@ -318,11 +313,10 @@ function getStabilizedReleaseAngle() {
     return targetAimAngle;
   }
   const now = performance.now();
-  // Prefer the newest pre-lift sample >= 55ms old so capacitive thumb peel-off (1-3 frames) doesn't jerk the shot
   for (let i = aimSamples.length - 1; i >= 0; i--) {
     const age = now - aimSamples[i].t;
-    if (age >= 55) {
-      if (Math.abs(normalizeAngleDiff(targetAimAngle, aimSamples[i].angle)) <= 0.22) {
+    if (age >= 45) {
+      if (Math.abs(normalizeAngleDiff(targetAimAngle, aimSamples[i].angle)) <= 0.18) {
         return aimSamples[i].angle;
       }
       break;
@@ -331,29 +325,36 @@ function getStabilizedReleaseAngle() {
   return targetAimAngle;
 }
 
-function updatePadAimFromClientPoint(clientX, clientY) {
-  const st = renderer.screenToStage(clientX, clientY);
-  uiState.aimPointerStage = st;
+function updateRelativeTouchAim(clientX, clientY) {
+  if (touchDownClient) {
+    const drag = Math.hypot(clientX - touchDownClient.x, clientY - touchDownClient.y);
+    if (drag > maxTouchDragPx) maxTouchDragPx = drag;
+  }
 
-  // Slide up-left onto the Cancel pill on the floor strip to cancel cleanly
-  if (maxPointerDragPx > 8 && st.x >= 12 && st.x <= 214 && st.y >= FLOOR_Y + 6 && st.y <= STAGE_H + 4) {
+  const st = renderer.screenToStage(clientX, clientY);
+  if (maxTouchDragPx > 6 && st.x >= 12 && st.x <= 214 && st.y >= FLOOR_Y + 6 && st.y <= FLOOR_Y + 74) {
     uiState.aimCancelled = true;
     return;
   }
   uiState.aimCancelled = false;
 
-  if (!padLastClient) {
-    padLastClient = { x: clientX, y: clientY };
+  if (!lastTouchClient) {
+    lastTouchClient = { x: clientX, y: clientY };
     return;
   }
 
-  const dx = clientX - padLastClient.x;
-  const dy = clientY - padLastClient.y;
-  if (Math.hypot(dx, dy) < 0.7) return;
-  padLastClient = { x: clientX, y: clientY };
+  const dx = clientX - lastTouchClient.x;
+  const dy = clientY - lastTouchClient.y;
+  if (Math.hypot(dx, dy) < 0.8) return;
+  lastTouchClient = { x: clientX, y: clientY };
 
-  const dAngle = dy * 0.0085 + dx * 0.0038;
-  const nextAngle = Math.max(-Math.PI + 0.12, Math.min(0.72, targetAimAngle + dAngle));
+  const minDim = Math.min(window.innerWidth || 390, window.innerHeight || 844);
+  const leverPx = Math.min(240, Math.max(135, minDim * 0.42));
+  const px = -Math.sin(targetAimAngle);
+  const py = Math.cos(targetAimAngle);
+  const dAngle = (dx * px + dy * py) / leverPx;
+  const nextAngle = normalizeAngle(targetAimAngle + dAngle);
+
   targetAimAngle = nextAngle;
   recordAimSample(nextAngle);
 
@@ -365,43 +366,27 @@ function updatePadAimFromClientPoint(clientX, clientY) {
   }
 }
 
-function updateAimFromClientPoint(clientX, clientY, checkCancelZone = false, isTouchMove = false) {
+function updateAimFromClientPoint(clientX, clientY, checkCancelZone = false) {
   const st = renderer.screenToStage(clientX, clientY);
-  uiState.aimPointerStage = st;
-
   if (checkCancelZone && st.x >= 12 && st.x <= 214 && st.y >= FLOOR_Y + 6) {
     uiState.aimCancelled = true;
     return;
   }
   uiState.aimCancelled = false;
-
-  if (isTouchMove && lastTouchMoveClient) {
-    const movePx = Math.hypot(clientX - lastTouchMoveClient.x, clientY - lastTouchMoveClient.y);
-    if (movePx < 1.4) return; // Ignore capacitive micro-jitter while finger is held steady
-  }
-  if (activePointerType === 'touch') {
-    lastTouchMoveClient = { x: clientX, y: clientY };
-  }
-
   const muz = sim.getMuzzlePoint(sim.hero.aimAngle);
   const dx = st.x - muz.pivotX;
   const dy = st.y - muz.pivotY;
-  if (Math.hypot(dx, dy) > 10) {
+  if (Math.hypot(dx, dy) > 8) {
     const nextAngle = Math.atan2(dy, dx);
     targetAimAngle = nextAngle;
-    recordAimSample(nextAngle);
-
     if (uiState.isAiming && Math.abs(normalizeAngleDiff(nextAngle, lastTickAngle)) >= 0.085) {
       lastTickAngle = nextAngle;
       if (soundFX.ctx && soundFX.ctx.state === 'running') {
         soundFX.playAimTick();
       }
     }
-
-    if (activePointerType !== 'touch' || !uiState.isAiming) {
-      sim.hero.aimAngle = nextAngle;
-      updateHeroFacingWithHysteresis(nextAngle);
-    }
+    sim.hero.aimAngle = nextAngle;
+    sim.hero.facing = Math.cos(sim.hero.aimAngle) >= -0.15 ? 1 : -1;
   }
 }
 
@@ -702,25 +687,19 @@ function bindInputs() {
     window.addEventListener(evtName, unlockAudioOnGesture, { capture: true, passive: true });
   }
 
-  canvas.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-  });
-
   canvas.addEventListener('pointerdown', (e) => {
     soundFX.unlock();
     if (isSystemPaused || isAnyModalOpen()) return;
     if (sim.status !== 'playing' || sim.ammoLeft <= 0) return;
     if (activePointerId !== null && e.pointerId !== activePointerId) return;
 
-    // Prevent accidental shots when a mobile tap misses a top/bottom HUD button by a couple pixels
+    // Ignore accidental touches on empty space inside top/bottom HUD bar
     if (e.pointerType === 'touch') {
       const topEl = document.getElementById('top-hud');
       const botEl = document.getElementById('bottom-hud');
       const topBottom = topEl ? topEl.getBoundingClientRect().bottom : 0;
       const botTop = botEl ? botEl.getBoundingClientRect().top : window.innerHeight;
-      if (e.clientY < topBottom + 2 || e.clientY > botTop - 2) {
-        return;
-      }
+      if (e.clientY < topBottom || e.clientY > botTop) return;
     }
 
     try {
@@ -729,31 +708,19 @@ function bindInputs() {
 
     activePointerId = e.pointerId;
     activePointerType = e.pointerType || 'mouse';
-    pointerDownClient = { x: e.clientX, y: e.clientY };
-    lastTouchMoveClient = { x: e.clientX, y: e.clientY };
-    maxPointerDragPx = 0;
-    aimSamples = [];
-
-    const st = renderer.screenToStage(e.clientX, e.clientY);
     uiState.isAiming = true;
-    uiState.isTouchAiming = activePointerType === 'touch';
+    uiState.aimCancelled = false;
     lastTickAngle = sim.hero.aimAngle;
-    targetAimAngle = sim.hero.aimAngle;
 
-    if (activePointerType === 'touch' && st.y >= FLOOR_Y + 6) {
-      uiState.aimMode = 'pad';
-      uiState.aimCancelled = false;
-      uiState.aimPointerStage = st;
-      padLastClient = { x: e.clientX, y: e.clientY };
-      recordAimSample(targetAimAngle);
+    if (activePointerType === 'touch') {
+      // Preserve current/previous aim angle on touch-down; relative drag anywhere adjusts it
+      targetAimAngle = sim.hero.aimAngle;
+      touchDownClient = { x: e.clientX, y: e.clientY };
+      lastTouchClient = { x: e.clientX, y: e.clientY };
+      maxTouchDragPx = 0;
+      aimSamples = [{ t: performance.now(), angle: targetAimAngle }];
     } else {
-      uiState.aimMode = 'direct';
-      padLastClient = null;
-      updateAimFromClientPoint(e.clientX, e.clientY, false, false);
-      if (activePointerType === 'touch') {
-        sim.hero.aimAngle = targetAimAngle;
-        updateHeroFacingWithHysteresis(targetAimAngle);
-      }
+      updateAimFromClientPoint(e.clientX, e.clientY, false);
     }
   });
 
@@ -761,17 +728,13 @@ function bindInputs() {
     if (isSystemPaused || isAnyModalOpen()) return;
     if (uiState.isAiming) {
       if (activePointerId !== null && e.pointerId !== activePointerId) return;
-      if (pointerDownClient) {
-        const drag = Math.hypot(e.clientX - pointerDownClient.x, e.clientY - pointerDownClient.y);
-        if (drag > maxPointerDragPx) maxPointerDragPx = drag;
-      }
-      if (uiState.aimMode === 'pad') {
-        updatePadAimFromClientPoint(e.clientX, e.clientY);
+      if (activePointerType === 'touch') {
+        updateRelativeTouchAim(e.clientX, e.clientY);
       } else {
-        updateAimFromClientPoint(e.clientX, e.clientY, true, e.pointerType === 'touch');
+        updateAimFromClientPoint(e.clientX, e.clientY, true);
       }
     } else if (e.pointerType === 'mouse' && sim.status === 'playing' && !sim.isActionInFlight()) {
-      updateAimFromClientPoint(e.clientX, e.clientY, false, false);
+      updateAimFromClientPoint(e.clientX, e.clientY, false);
     }
   });
 
@@ -782,34 +745,21 @@ function bindInputs() {
     try {
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     } catch {}
-
     const wasCancelled = uiState.aimCancelled;
-    const wasPadMode = uiState.aimMode === 'pad';
-    const pointerPtrStage = uiState.aimPointerStage;
+    const wasTouch = activePointerType === 'touch';
     const stabilizedAngle = getStabilizedReleaseAngle();
 
     uiState.isAiming = false;
     uiState.aimCancelled = false;
-    uiState.aimMode = 'direct';
-    uiState.isTouchAiming = false;
-    uiState.aimPointerStage = null;
     activePointerId = null;
-    padLastClient = null;
+    lastTouchClient = null;
+    touchDownClient = null;
 
-    // Prevent accidental thumb tap misfire in Aim Pad or tapping directly on the hero
-    let tappedSelf = false;
-    if (wasPadMode && maxPointerDragPx < 5) {
-      tappedSelf = true;
-    } else if (activePointerType === 'touch' && maxPointerDragPx < 10 && pointerPtrStage) {
-      const muz = sim.getMuzzlePoint(sim.hero.aimAngle);
-      if (Math.hypot(pointerPtrStage.x - muz.pivotX, pointerPtrStage.y - muz.pivotY) < 22) {
-        tappedSelf = true;
+    if (!wasCancelled && e.type !== 'pointercancel') {
+      if (wasTouch) {
+        sim.hero.aimAngle = stabilizedAngle;
+        updateHeroFacingWithHysteresis(stabilizedAngle);
       }
-    }
-
-    if (!wasCancelled && !tappedSelf && e.type !== 'pointercancel') {
-      sim.hero.aimAngle = stabilizedAngle;
-      updateHeroFacingWithHysteresis(stabilizedAngle);
       fireCurrentAim();
     }
     aimSamples = [];
@@ -970,9 +920,11 @@ function bindInputs() {
     if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault();
       sim.hero.aimAngle -= step;
+      targetAimAngle = sim.hero.aimAngle;
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();
       sim.hero.aimAngle += step;
+      targetAimAngle = sim.hero.aimAngle;
     } else if (e.key === ' ') {
       e.preventDefault();
       if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -993,9 +945,6 @@ function bindInputs() {
   });
 
   window.addEventListener('resize', resizeCanvas);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', resizeCanvas);
-  }
 }
 
 // ============================================================================
@@ -1005,14 +954,13 @@ function animationLoop(now) {
   requestAnimationFrame(animationLoop);
 
   // Auto-sync canvas dimensions if viewport changed during tab/modal/webview return
-  const { w, h } = getViewportSize();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
   if (
     w >= 40 &&
     h >= 40 &&
-    (Math.abs(renderer.cssW - Math.max(280, w)) > 1 ||
-      Math.abs(renderer.cssH - Math.max(400, h)) > 1 ||
-      Math.abs(renderer.dpr - dpr) > 0.01)
+    (Math.abs(renderer.cssW - w) > 1 || Math.abs(renderer.cssH - h) > 1 || Math.abs(renderer.dpr - dpr) > 0.01)
   ) {
     resizeCanvas();
   }
@@ -1026,19 +974,13 @@ function animationLoop(now) {
   const dt = Math.min(0.035, Math.max(0.001, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
 
-  // Smooth touch-aim interpolation so capacitive finger micro-jitter never vibrates the laser
   if (uiState.isAiming && activePointerType === 'touch' && !uiState.aimCancelled) {
     const diff = normalizeAngleDiff(targetAimAngle, sim.hero.aimAngle);
     if (Math.abs(diff) > 0.0008) {
-      const alpha = 1 - Math.exp(-26 * dt);
-      sim.hero.aimAngle += diff * alpha;
+      const alpha = 1 - Math.exp(-40 * dt);
+      sim.hero.aimAngle = normalizeAngle(sim.hero.aimAngle + diff * alpha);
       updateHeroFacingWithHysteresis(sim.hero.aimAngle);
     }
-  }
-
-  // Skip heavy background canvas physics/render while browsing menu modals for silky mobile scrolling
-  if (isOverlayMenuOpen()) {
-    return;
   }
 
   sim.update(dt);
@@ -1122,10 +1064,12 @@ window.__TRIGGER_QA__ = {
   },
   fireAngle: (angle) => {
     sim.hero.aimAngle = angle;
+    targetAimAngle = angle;
     return fireCurrentAim();
   },
   fireHint: () => {
     sim.hero.aimAngle = currentLevelDef.hintAngle;
+    targetAimAngle = currentLevelDef.hintAngle;
     return fireCurrentAim();
   },
   ytBridge,

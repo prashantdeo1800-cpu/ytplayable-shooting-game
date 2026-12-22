@@ -6,14 +6,8 @@
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-}
-
-button,
-.setting-row {
-  touch-action: manipulation;
 }
 
 html, body {
@@ -28,10 +22,9 @@ html, body {
 }
 
 #app-root {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
 }
 
@@ -317,8 +310,8 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 23, 42, 0.84);
-  touch-action: pan-y;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -333,12 +326,9 @@ html, body {
   position: relative;
   width: 100%;
   max-width: 376px;
-  max-height: 88%;
+  max-height: 88vh;
   overflow-y: auto;
   overflow-x: hidden;
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
   background: linear-gradient(180deg, #FFFDF7 0%, #F8FAFC 100%);
   border: 4px solid #0F172A;
   border-radius: 28px;
@@ -624,9 +614,6 @@ html, body {
   gap: 8px;
   max-height: 270px;
   overflow-y: auto;
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
   padding: 4px 2px;
 }
 
@@ -809,16 +796,16 @@ html, body {
     height: 13px;
   }
   .hud-actions {
-    gap: 4px;
+    gap: 3px;
   }
   .hud-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
   }
   .hud-btn .ui-svg-icon {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
   .objective-pill {
     font-size: 11.5px;
@@ -837,11 +824,8 @@ html, body {
   .coin-badge {
     display: none;
   }
-  .hud-actions {
-    gap: 3px;
-  }
   .hud-btn {
-    width: 30px;
-    height: 30px;
+    width: 29px;
+    height: 29px;
   }
 }

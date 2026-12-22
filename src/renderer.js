@@ -99,10 +99,6 @@ export class TriggerBlastRenderer {
     this.scale = 0.5;
     this.offsetX = 0;
     this.offsetY = 0;
-    this.topHudPx = 86;
-    this.bottomHudPx = 56;
-    this.bottomPadCss = 0;
-    this.hasBottomAimPad = false;
   }
 
   resize(cssW, cssH, dpr = 1, topHudPx = 86, bottomHudPx = 56) {
@@ -120,30 +116,13 @@ export class TriggerBlastRenderer {
 
     const safeTop = Number.isFinite(topHudPx) ? topHudPx : 78;
     const safeBot = Number.isFinite(bottomHudPx) ? bottomHudPx : 54;
-    this.topHudPx = safeTop;
-    this.bottomHudPx = safeBot;
-
     const padX = this.cssW < 450 ? 6 : 18;
     const availW = Math.max(240, this.cssW - padX * 2);
     const availH = Math.max(260, this.cssH - safeTop - safeBot);
 
     this.scale = Math.min(availW / STAGE_W, availH / STAGE_H) || 0.5;
     this.offsetX = (this.cssW - STAGE_W * this.scale) * 0.5;
-    const extraH = availH - STAGE_H * this.scale;
-    // On portrait phones with plenty of vertical room, raise the arena slightly so the bottom
-    // thumb Aim Pad sits comfortably below the floor without finger occlusion.
-    const verticalBias = extraH >= 90 ? 0.24 : 0.5;
-    this.offsetY = safeTop + extraH * verticalBias;
-    this.bottomPadCss = Math.max(0, this.cssH - safeBot - (this.offsetY + STAGE_H * this.scale));
-    this.hasBottomAimPad = this.bottomPadCss >= 64;
-  }
-
-  getAimPadRectStage() {
-    if (!this.hasBottomAimPad) return null;
-    const maxStageY = (this.cssH - this.bottomHudPx - this.offsetY) / this.scale;
-    const y = STAGE_H + 16;
-    const h = Math.min(250, Math.max(88, maxStageY - y - 14));
-    return { x: 24, y, w: STAGE_W - 48, h };
+    this.offsetY = safeTop + (availH - STAGE_H * this.scale) * 0.5;
   }
 
   screenToStage(clientX, clientY) {
@@ -184,53 +163,10 @@ export class TriggerBlastRenderer {
     ctx.translate(this.offsetX + shakeX, this.offsetY + shakeY);
     ctx.scale(this.scale, this.scale);
 
-    const skin = HERO_SKINS.find((s) => s.id === uiState.skinId) || HERO_SKINS[0];
-    this._drawStageContents(ctx, sim, uiState, theme, skin);
-
-    // Subtle pointer reticle only for direct-touch/mouse inside arena (not in bottom pad)
-    if (
-      sim.status === 'playing' &&
-      sim.ammoLeft > 0 &&
-      !uiState.aimCancelled &&
-      uiState.isAiming &&
-      uiState.aimMode !== 'pad' &&
-      uiState.aimPointerStage
-    ) {
-      this._drawTouchAimHandle(ctx, uiState.aimPointerStage, Boolean(uiState.isTouchAiming));
-    }
-
-    // Cancel Zone Pill when dragging finger/mouse
-    if (uiState.isAiming) {
-      this._drawCancelZone(ctx, Boolean(uiState.aimCancelled));
-    }
-
-    // Finger-Clear Bottom Aim Pad on portrait mobile screens
-    if (this.hasBottomAimPad && sim.status === 'playing') {
-      this._drawAimPad(ctx, sim, uiState);
-    }
-
-    // Floating 1.85x Optical Scope Loupe above finger when touching directly inside the arena
-    if (
-      sim.status === 'playing' &&
-      sim.ammoLeft > 0 &&
-      uiState.isAiming &&
-      uiState.isTouchAiming &&
-      uiState.aimMode !== 'pad' &&
-      !uiState.aimCancelled &&
-      uiState.aimPointerStage
-    ) {
-      this._drawAimLoupe(ctx, sim, uiState, theme, skin);
-    }
-
-    ctx.restore();
-    ctx.restore();
-  }
-
-  _drawStageContents(ctx, sim, uiState, theme, skin) {
-    // Stage Ricochet Frame & Floor Deck
+    // 3. Stage Ricochet Frame & Floor Deck
     this._drawArenaFrameAndFloor(ctx, theme);
 
-    // Live Laser Sight / Bazooka Arc Preview
+    // 4. Live Laser Sight / Bazooka Arc Preview
     if (sim.status === 'playing' && sim.ammoLeft > 0 && !uiState.aimCancelled) {
       const showLive = uiState.isAiming || uiState.alwaysShowSight !== false;
       if (showLive) {
@@ -238,19 +174,24 @@ export class TriggerBlastRenderer {
       }
     }
 
-    // Verified Trajectory Hint Overlay (Drawn over live laser so label is never crossed!)
+    // 5. Verified Trajectory Hint Overlay (Drawn over live laser so label is never crossed!)
     if (uiState.showHint && sim.status === 'playing' && Number.isFinite(sim.level.hintAngle)) {
       this._drawAimTrajectory(ctx, sim, sim.level.hintAngle, true, false);
     }
 
-    // Walls, Doors & Angled Ricochet Mirrors
+    // 6. Cancel Zone Pill when dragging finger/mouse
+    if (uiState.isAiming) {
+      this._drawCancelZone(ctx, Boolean(uiState.aimCancelled));
+    }
+
+    // 7. Walls, Doors & Angled Ricochet Mirrors
     for (const w of sim.walls) this._drawWall(ctx, w, theme);
     for (const sl of sim.slopes) this._drawSlope(ctx, sl);
 
-    // Target Switches
+    // 8. Target Switches
     for (const sw of sim.switches) this._drawSwitch(ctx, sw, sim.timeSec);
 
-    // Crates & Red TNT Barrels
+    // 9. Crates & Red TNT Barrels
     for (const c of sim.crates) {
       if (c.alive) this._drawCrate(ctx, c);
     }
@@ -258,12 +199,12 @@ export class TriggerBlastRenderer {
       if (t.alive) this._drawTnt(ctx, t, sim.timeSec);
     }
 
-    // Chained & Rolling Iron Boulders
+    // 10. Chained & Rolling Iron Boulders
     for (const bo of sim.boulders) {
       if (bo.alive) this._drawBoulder(ctx, bo);
     }
 
-    // VIP Hostages & Cartoon Robo-Bandits
+    // 11. VIP Hostages & Cartoon Robo-Bandits
     for (const h of sim.hostages) {
       if (h.alive) this._drawHostage(ctx, h, sim.timeSec);
     }
@@ -271,20 +212,21 @@ export class TriggerBlastRenderer {
       if (bd.alive) this._drawBandit(ctx, bd, sim.timeSec);
     }
 
-    // Articulated Hero (Agent Trigger in Equipped Skin)
+    // 12. Articulated Hero (Agent Trigger in Equipped Skin)
+    const skin = HERO_SKINS.find((s) => s.id === uiState.skinId) || HERO_SKINS[0];
     this._drawHero(ctx, sim, skin);
 
-    // Tumbling Cartoon Ragdolls + Spinning Sunglasses
+    // 13. Tumbling Cartoon Ragdolls + Spinning Sunglasses
     for (const rg of sim.ragdolls) {
       this._drawRagdoll(ctx, rg);
     }
 
-    // Active Bullets, Golden Tracer Ribbons & Smoking Rockets
+    // 14. Active Bullets, Golden Tracer Ribbons & Smoking Rockets
     for (const p of sim.projectiles) {
       this._drawProjectile(ctx, p);
     }
 
-    // Comic Fireball Explosions & Particles
+    // 15. Comic Fireball Explosions & Particles
     for (const ex of sim.explosions) {
       this._drawExplosion(ctx, ex);
     }
@@ -298,10 +240,13 @@ export class TriggerBlastRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // Floating 3D Outlined Comic Callouts
+    // 16. Floating 3D Outlined Comic Callouts
     for (const c of sim.callouts) {
       this._drawCallout(ctx, c);
     }
+
+    ctx.restore();
+    ctx.restore();
   }
 
   _drawPanoramicBackdrop(ctx, W, H, theme, worldKey, timeSec) {
@@ -447,203 +392,6 @@ export class TriggerBlastRenderer {
     for (let sx = 28; sx < STAGE_W - 36; sx += 56) {
       ctx.fillRect(sx, FLOOR_Y + 24, 28, 7);
     }
-    ctx.restore();
-  }
-
-  _drawTouchAimHandle(ctx, pt, isTouch = false) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, isTouch ? 16 : 22, 0, Math.PI * 2);
-    ctx.strokeStyle = isTouch ? 'rgba(255, 212, 38, 0.45)' : 'rgba(255, 212, 38, 0.72)';
-    ctx.lineWidth = isTouch ? 2 : 3;
-    ctx.stroke();
-
-    if (!isTouch) {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFD426';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#0F172A';
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  _drawAimPad(ctx, sim, uiState) {
-    const pad = this.getAimPadRectStage();
-    if (!pad) return;
-
-    const isPadAiming = Boolean(uiState.isAiming && uiState.aimMode === 'pad');
-    const isCancelled = Boolean(uiState.aimCancelled);
-
-    ctx.save();
-    roundRectPath(ctx, pad.x, pad.y, pad.w, pad.h, 28);
-    ctx.fillStyle = isPadAiming ? 'rgba(15, 23, 42, 0.74)' : 'rgba(15, 23, 42, 0.54)';
-    ctx.fill();
-    ctx.lineWidth = isPadAiming ? 4 : 3;
-    ctx.strokeStyle = isCancelled ? '#EF4444' : isPadAiming ? '#FFD426' : 'rgba(248, 250, 252, 0.34)';
-    ctx.stroke();
-
-    // Subtle precision guide lines inside pad
-    ctx.save();
-    ctx.beginPath();
-    roundRectPath(ctx, pad.x + 2, pad.y + 2, pad.w - 4, pad.h - 4, 26);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-    ctx.lineWidth = 1.5;
-    for (let gx = pad.x + 56; gx < pad.x + pad.w - 30; gx += 56) {
-      ctx.beginPath();
-      ctx.moveTo(gx, pad.y + 12);
-      ctx.lineTo(gx, pad.y + pad.h - 12);
-      ctx.stroke();
-    }
-    const midY = pad.y + pad.h * 0.5;
-    ctx.beginPath();
-    ctx.moveTo(pad.x + 20, midY);
-    ctx.lineTo(pad.x + pad.w - 20, midY);
-    ctx.stroke();
-    ctx.restore();
-
-    if (isPadAiming && uiState.aimPointerStage) {
-      const px = Math.max(pad.x + 30, Math.min(pad.x + pad.w - 30, uiState.aimPointerStage.x));
-      const py = Math.max(pad.y + 30, Math.min(pad.y + pad.h - 30, uiState.aimPointerStage.y));
-
-      // Glowing thumb puck
-      ctx.beginPath();
-      ctx.arc(px, py, 28, 0, Math.PI * 2);
-      ctx.fillStyle = isCancelled ? 'rgba(239, 68, 68, 0.32)' : 'rgba(255, 212, 38, 0.25)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px, py, 14, 0, Math.PI * 2);
-      ctx.fillStyle = isCancelled ? '#EF4444' : '#FFD426';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#0F172A';
-      ctx.stroke();
-
-      // Angle badge in top-right corner of pad
-      const deg = Math.round((sim.hero.aimAngle * 180) / Math.PI);
-      const badgeW = 94;
-      const badgeH = 30;
-      const bx = pad.x + pad.w - badgeW - 14;
-      const by = pad.y + 12;
-      roundRectPath(ctx, bx, by, badgeW, badgeH, 15);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = isCancelled ? '#EF4444' : '#FFD426';
-      ctx.stroke();
-      ctx.fillStyle = isCancelled ? '#FCA5A5' : '#FEF08A';
-      ctx.font = '900 15px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(isCancelled ? 'CANCEL' : `${deg}°`, bx + badgeW * 0.5, by + badgeH * 0.5 + 1);
-    } else {
-      const cx = pad.x + pad.w * 0.5;
-      const cy = pad.y + pad.h * 0.5;
-
-      // Clean geometric touch-crosshair icon on left of label
-      ctx.strokeStyle = '#FFD426';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx - 178, cy, 16, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx - 178, cy, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFD426';
-      ctx.fill();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#FFD426';
-      ctx.font = '900 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText('CLEAR-VIEW AIM PAD', cx + 16, cy - 14);
-
-      ctx.fillStyle = '#CBD5E1';
-      ctx.font = '700 17px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Slide here to aim without blocking targets', cx + 16, cy + 16);
-    }
-
-    ctx.restore();
-  }
-
-  _drawAimLoupe(ctx, sim, uiState, theme, skin) {
-    const pt = uiState.aimPointerStage;
-    const loupeR = 72;
-    const zoom = 1.85;
-    const topHudStageY = (this.topHudPx - this.offsetY) / this.scale;
-
-    let lx = Math.max(loupeR + 8, Math.min(STAGE_W - loupeR - 8, pt.x));
-    let ly = pt.y - 152;
-    if (ly < topHudStageY + loupeR + 10) {
-      ly = topHudStageY + loupeR + 10;
-      if (Math.abs(ly - pt.y) < loupeR + 36) {
-        lx = pt.x > STAGE_W * 0.5 ? pt.x - 146 : pt.x + 146;
-        lx = Math.max(loupeR + 8, Math.min(STAGE_W - loupeR - 8, lx));
-      }
-    }
-
-    ctx.save();
-
-    // Soft outer shadow ring
-    ctx.beginPath();
-    ctx.arc(lx, ly + 4, loupeR + 5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-    ctx.fill();
-
-    // Clipped magnified stage viewport centered on fingertip
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
-    ctx.clip();
-
-    const bgGrad = ctx.createLinearGradient(lx, ly - loupeR, lx, ly + loupeR);
-    bgGrad.addColorStop(0, theme.skyTop);
-    bgGrad.addColorStop(0.6, theme.skyMid);
-    bgGrad.addColorStop(1, theme.skyBot);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2);
-
-    ctx.translate(lx, ly);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-pt.x, -pt.y);
-
-    this._drawStageContents(ctx, sim, uiState, theme, skin);
-
-    // Precision crosshair at center of loupe (exact finger point)
-    ctx.strokeStyle = '#FFD426';
-    ctx.lineWidth = 2 / zoom;
-    ctx.beginPath();
-    ctx.moveTo(pt.x - 14, pt.y);
-    ctx.lineTo(pt.x - 5, pt.y);
-    ctx.moveTo(pt.x + 5, pt.y);
-    ctx.lineTo(pt.x + 14, pt.y);
-    ctx.moveTo(pt.x, pt.y - 14);
-    ctx.lineTo(pt.x, pt.y - 5);
-    ctx.moveTo(pt.x, pt.y + 5);
-    ctx.lineTo(pt.x, pt.y + 14);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 2.6, 0, Math.PI * 2);
-    ctx.fillStyle = '#FF2E63';
-    ctx.fill();
-
-    ctx.restore();
-
-    // Crisp scope bezel
-    ctx.beginPath();
-    ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#0F172A';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(lx, ly, loupeR - 2.5, 0, Math.PI * 2);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#FFD426';
-    ctx.stroke();
-
     ctx.restore();
   }
 
